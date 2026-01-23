@@ -50,8 +50,15 @@ export function Navbar() {
           <div className="hidden md:flex gap-6">
             <NavLink href="/">Home</NavLink>
             <NavLink href="/menu">Menu</NavLink>
-            {user && <NavLink href="/orders">My Orders</NavLink>}
-            {isAdmin && <NavLink href="/admin/products">Admin</NavLink>}
+            {user && (
+              <>
+                <NavLink href="/profile">My Profile</NavLink>
+                <NavLink href="/orders">My Orders</NavLink>
+              </>
+            )}
+            {isAdmin && (
+              <NavLink href="/admin/products">Admin Dashboard</NavLink>
+            )}
           </div>
         </div>
 
