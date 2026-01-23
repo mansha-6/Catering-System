@@ -42,11 +42,6 @@ export default function Home() {
                   View Menu <ArrowRight className="ml-2 h-5 w-5" />
                 </Button>
               </Link>
-              <Link href="/api/login">
-                <Button size="lg" variant="outline" className="text-lg px-8 py-6 rounded-full border-2 border-white text-white hover:bg-white hover:text-black transition-all bg-transparent">
-                  Sign Up / Login
-                </Button>
-              </Link>
             </div>
           </motion.div>
         </div>

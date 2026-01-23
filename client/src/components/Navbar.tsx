@@ -87,11 +87,23 @@ export function Navbar() {
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem asChild>
-                  <Link href="/orders" className="cursor-pointer w-full">My Orders</Link>
+                  <Link href="/profile" className="cursor-pointer w-full flex items-center">
+                    <User className="mr-2 h-4 w-4" />
+                    <span>My Profile</span>
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link href="/orders" className="cursor-pointer w-full flex items-center">
+                    <ShoppingCart className="mr-2 h-4 w-4" />
+                    <span>My Orders</span>
+                  </Link>
                 </DropdownMenuItem>
                 {isAdmin && (
                   <DropdownMenuItem asChild>
-                    <Link href="/admin/products" className="cursor-pointer w-full">Admin Dashboard</Link>
+                    <Link href="/admin/products" className="cursor-pointer w-full flex items-center">
+                      <ChefHat className="mr-2 h-4 w-4" />
+                      <span>Admin Dashboard</span>
+                    </Link>
                   </DropdownMenuItem>
                 )}
                 <DropdownMenuSeparator />
@@ -102,9 +114,14 @@ export function Navbar() {
               </DropdownMenuContent>
             </DropdownMenu>
           ) : (
-            <Button asChild size="sm" variant="outline" className="hidden md:inline-flex">
-              <a href="/api/login">Log In</a>
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button asChild size="sm" variant="ghost" className="hidden md:inline-flex">
+                <a href="/api/login">Log In</a>
+              </Button>
+              <Button asChild size="sm" className="hidden md:inline-flex">
+                <a href="/api/login">Register</a>
+              </Button>
+            </div>
           )}
 
           {/* Mobile Menu */}
