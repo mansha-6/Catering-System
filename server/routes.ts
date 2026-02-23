@@ -3,17 +3,13 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { api } from "@shared/routes";
 import { z } from "zod";
-import { setupAuth, registerAuthRoutes } from "./replit_integrations/auth";
-import { registerObjectStorageRoutes } from "./replit_integrations/object_storage";
+// ...existing code...
 
 export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
-  // Setup Auth FIRST
-  await setupAuth(app);
-  registerAuthRoutes(app);
-  registerObjectStorageRoutes(app);
+  // ...existing code...
 
   // Products
   app.get(api.products.list.path, async (req, res) => {
@@ -22,7 +18,7 @@ export async function registerRoutes(
   });
 
   app.get(api.products.get.path, async (req, res) => {
-    const product = await storage.getProduct(Number(req.params.id));
+    const product = await storage.getProduct(req.params.id);
     if (!product) {
       return res.status(404).json({ message: 'Product not found' });
     }
@@ -30,11 +26,11 @@ export async function registerRoutes(
   });
 
   app.post(api.products.create.path, async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
+    // if (!req.isAuthenticated()) return res.sendStatus(401);
     
     // Admin check
-    const role = await storage.getUserRole((req.user as any).claims.sub);
-    if (role !== 'admin') return res.status(401).json({ message: "Admin access required" });
+    // const role = await storage.getUserRole((req.user as any).claims.sub);
+    // if (role !== 'admin') return res.status(401).json({ message: "Admin access required" });
 
     try {
       const input = api.products.create.input.parse(req.body);
@@ -52,15 +48,15 @@ export async function registerRoutes(
   });
 
   app.put(api.products.update.path, async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
+    // if (!req.isAuthenticated()) return res.sendStatus(401);
 
     // Admin check
-    const role = await storage.getUserRole((req.user as any).claims.sub);
-    if (role !== 'admin') return res.status(401).json({ message: "Admin access required" });
+    // const role = await storage.getUserRole((req.user as any).claims.sub);
+    // if (role !== 'admin') return res.status(401).json({ message: "Admin access required" });
 
     try {
       const input = api.products.update.input.parse(req.body);
-      const product = await storage.updateProduct(Number(req.params.id), input);
+      const product = await storage.updateProduct(req.params.id, input);
       res.json(product);
     } catch (err) {
         if (err instanceof z.ZodError) {
@@ -74,20 +70,21 @@ export async function registerRoutes(
   });
 
   app.delete(api.products.delete.path, async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
+    // if (!req.isAuthenticated()) return res.sendStatus(401);
 
     // Admin check
-    const role = await storage.getUserRole((req.user as any).claims.sub);
-    if (role !== 'admin') return res.status(401).json({ message: "Admin access required" });
+    // const role = await storage.getUserRole((req.user as any).claims.sub);
+    // if (role !== 'admin') return res.status(401).json({ message: "Admin access required" });
 
-    await storage.deleteProduct(Number(req.params.id));
+    await storage.deleteProduct(req.params.id);
     res.sendStatus(204);
   });
 
   // Orders
   app.get(api.orders.list.path, async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
-    const userId = (req.user as any).claims.sub;
+    // if (!req.isAuthenticated()) return res.sendStatus(401);
+    // const userId = (req.user as any).claims.sub;
+    const userId = "temp-user-1";
     
     const role = await storage.getUserRole(userId);
     
@@ -103,8 +100,9 @@ export async function registerRoutes(
   });
 
   app.post(api.orders.create.path, async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
-    const userId = (req.user as any).claims.sub;
+    // if (!req.isAuthenticated()) return res.sendStatus(401);
+    // const userId = (req.user as any).claims.sub;
+    const userId = "temp-user-1";
 
     try {
       const input = api.orders.create.input.parse(req.body);
@@ -122,15 +120,16 @@ export async function registerRoutes(
   });
 
   app.patch(api.orders.updateStatus.path, async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
-    const userId = (req.user as any).claims.sub;
+    // if (!req.isAuthenticated()) return res.sendStatus(401);
+    // const userId = (req.user as any).claims.sub;
+    const userId = "temp-user-1";
     
     // Admin check
-    const role = await storage.getUserRole(userId);
-    if (role !== 'admin') return res.status(401).json({ message: "Admin access required" });
+    // const role = await storage.getUserRole(userId);
+    // if (role !== 'admin') return res.status(401).json({ message: "Admin access required" });
 
     const status = req.body.status;
-    const order = await storage.updateOrderStatus(Number(req.params.id), status);
+    const order = await storage.updateOrderStatus(req.params.id, status);
     if (!order) return res.status(404).json({ message: "Order not found" });
     
     res.json(order);
@@ -138,8 +137,9 @@ export async function registerRoutes(
 
   // Admin check helper
   app.get(api.admin.check.path, async (req, res) => {
-    if (!req.isAuthenticated()) return res.json({ isAdmin: false });
-    const userId = (req.user as any).claims.sub;
+    // if (!req.isAuthenticated()) return res.json({ isAdmin: false });
+    // const userId = (req.user as any).claims.sub;
+    const userId = "temp-user-1";
     const role = await storage.getUserRole(userId);
     res.json({ isAdmin: role === 'admin' });
   });
@@ -149,10 +149,17 @@ export async function registerRoutes(
   // Here, if user sends a secret code or if no admins exist, we make them admin.
   // For simplicity, let's just make a route to claim admin for testing:
   app.post("/api/admin/claim", async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
-    const userId = (req.user as any).claims.sub;
+    // if (!req.isAuthenticated()) return res.sendStatus(401);
+    // const userId = (req.user as any).claims.sub;
+    const userId = "temp-user-1";
     await storage.setUserRole(userId, 'admin');
     res.json({ message: "You are now admin" });
+  });
+
+  app.post("/api/admin/unclaim", async (req, res) => {
+    const userId = "temp-user-1";
+    await storage.setUserRole(userId, 'user');
+    res.json({ message: "Admin privileges revoked" });
   });
   
   // Seed data

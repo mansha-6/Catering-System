@@ -7,7 +7,7 @@ import { users } from "./models/auth";
 export * from "./models/auth";
 
 export const products = pgTable("products", {
-  id: serial("id").primaryKey(),
+  id: text("id").primaryKey(), // Changed to text for Firebase/UUID compatibility
   name: text("name").notNull(),
   description: text("description").notNull(),
   price: integer("price").notNull(), // in cents
@@ -18,7 +18,7 @@ export const products = pgTable("products", {
 });
 
 export const orders = pgTable("orders", {
-  id: serial("id").primaryKey(),
+  id: text("id").primaryKey(), // Changed to text
   userId: text("user_id").references(() => users.id).notNull(),
   status: text("status").notNull().default("pending"), // pending, completed, cancelled
   totalAmount: integer("total_amount").notNull(), // in cents
@@ -26,9 +26,9 @@ export const orders = pgTable("orders", {
 });
 
 export const orderItems = pgTable("order_items", {
-  id: serial("id").primaryKey(),
-  orderId: integer("order_id").references(() => orders.id).notNull(),
-  productId: integer("product_id").references(() => products.id).notNull(),
+  id: text("id").primaryKey(), // Changed to text
+  orderId: text("order_id").references(() => orders.id).notNull(),
+  productId: text("product_id").references(() => products.id).notNull(),
   quantity: integer("quantity").notNull(),
   price: integer("price").notNull(), // price at time of order
 });
@@ -52,7 +52,7 @@ export const insertOrderSchema = createInsertSchema(orders).omit({
   totalAmount: true // Calculated on backend
 }).extend({
   items: z.array(z.object({
-    productId: z.number(),
+    productId: z.string(), // Changed to string
     quantity: z.number().min(1)
   }))
 });

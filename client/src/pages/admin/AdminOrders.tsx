@@ -1,4 +1,4 @@
-import { Navbar } from "@/components/Navbar";
+import { AdminNavbar } from "@/components/AdminNavbar";
 import { Footer } from "@/components/Footer";
 import { useOrders, useUpdateOrderStatus } from "@/hooks/use-orders";
 import { useIsAdmin } from "@/hooks/use-admin";
@@ -47,15 +47,12 @@ export default function AdminOrders() {
 
   return (
     <div className="min-h-screen flex flex-col bg-muted/30">
-      <Navbar />
+      <AdminNavbar />
       
       <main className="container px-4 py-12 flex-grow">
         <div className="mb-8">
-          <h1 className="font-display text-3xl font-bold">Admin Dashboard</h1>
-          <div className="flex gap-4 mt-2">
-            <Link href="/admin/products" className="text-muted-foreground hover:text-primary transition-colors">Products</Link>
-            <Link href="/admin/orders" className="text-primary font-bold border-b-2 border-primary">Orders</Link>
-          </div>
+          <h1 className="font-display text-3xl font-bold">Order Management</h1>
+          <p className="text-muted-foreground">View and update the status of customer orders.</p>
         </div>
 
         {isOrdersLoading ? (

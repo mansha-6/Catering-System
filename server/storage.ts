@@ -1,24 +1,21 @@
-import { db } from "./db";
 import { 
-  products, orders, orderItems, userRoles,
   type Product, type InsertProduct, 
   type Order, type CreateOrderRequest,
-  type UserRole, users
+  type UserRole
 } from "@shared/schema";
-import { eq, desc } from "drizzle-orm";
 
 export interface IStorage {
   // Products
   getProducts(): Promise<Product[]>;
-  getProduct(id: number): Promise<Product | undefined>;
+  getProduct(id: string): Promise<Product | undefined>;
   createProduct(product: InsertProduct): Promise<Product>;
-  updateProduct(id: number, updates: Partial<InsertProduct>): Promise<Product>;
-  deleteProduct(id: number): Promise<void>;
+  updateProduct(id: string, updates: Partial<InsertProduct>): Promise<Product>;
+  deleteProduct(id: string): Promise<void>;
 
   // Orders
   getOrders(userId?: string): Promise<(Order & { items: any[] })[]>;
   createOrder(userId: string, order: CreateOrderRequest): Promise<Order>;
-  updateOrderStatus(id: number, status: string): Promise<Order | undefined>;
+  updateOrderStatus(id: string, status: string): Promise<Order | undefined>;
 
   // Roles
   getUserRole(userId: string): Promise<string>;
@@ -28,142 +25,147 @@ export interface IStorage {
   seedData(): Promise<void>;
 }
 
-export class DatabaseStorage implements IStorage {
-  // Products
-  async getProducts(): Promise<Product[]> {
-    return await db.select().from(products).orderBy(desc(products.createdAt));
+export class MemStorage implements IStorage {
+  private products: Map<string, Product>;
+  private orders: Map<string, Order>;
+  private orderItems: Map<string, any>; // Simplified generic item
+  private userRoles: Map<string, string>;
+  
+  private currentProductId: number;
+  private currentOrderId: number;
+  private currentOrderItemId: number;
+
+  constructor() {
+    this.products = new Map();
+    this.orders = new Map();
+    this.orderItems = new Map();
+    this.userRoles = new Map();
+    
+    this.currentProductId = 1;
+    this.currentOrderId = 1;
+    this.currentOrderItemId = 1;
   }
 
-  async getProduct(id: number): Promise<Product | undefined> {
-    const [product] = await db.select().from(products).where(eq(products.id, id));
-    return product;
+  // Products
+  async getProducts(): Promise<Product[]> {
+    return Array.from(this.products.values()).sort((a, b) => {
+        if (a.createdAt && b.createdAt) {
+            return b.createdAt.getTime() - a.createdAt.getTime();
+        }
+        return b.id.localeCompare(a.id);
+    });
+  }
+
+  async getProduct(id: string): Promise<Product | undefined> {
+    return this.products.get(id);
   }
 
   async createProduct(insertProduct: InsertProduct): Promise<Product> {
-    const [product] = await db.insert(products).values(insertProduct).returning();
+    const id = String(this.currentProductId++);
+    const product: Product = {
+      ...insertProduct,
+      id,
+      createdAt: new Date(),
+    };
+    this.products.set(id, product);
     return product;
   }
 
-  async updateProduct(id: number, updates: Partial<InsertProduct>): Promise<Product> {
-    const [product] = await db
-      .update(products)
-      .set(updates)
-      .where(eq(products.id, id))
-      .returning();
-    return product;
+  async updateProduct(id: string, updates: Partial<InsertProduct>): Promise<Product> {
+    const product = await this.getProduct(id);
+    if (!product) throw new Error("Product not found");
+    
+    // We update fields
+    const updated = { ...product, ...updates };
+    this.products.set(id, updated);
+    return updated;
   }
 
-  async deleteProduct(id: number): Promise<void> {
-    await db.delete(products).where(eq(products.id, id));
+  async deleteProduct(id: string): Promise<void> {
+    this.products.delete(id);
   }
 
   // Orders
   async getOrders(userId?: string): Promise<(Order & { items: any[] })[]> {
-    let query = db.select().from(orders).orderBy(desc(orders.createdAt));
+    const allOrders = Array.from(this.orders.values());
+    const filtered = userId ? allOrders.filter(o => o.userId === userId) : allOrders;
     
-    if (userId) {
-      // @ts-ignore - dynamic query building
-      query = query.where(eq(orders.userId, userId));
+    // Sort desc
+    filtered.sort((a,b) => (b.createdAt?.getTime() || 0) - (a.createdAt?.getTime() || 0));
+
+    // Attach items
+    const results = [];
+    for (const order of filtered) {
+        const items = Array.from(this.orderItems.values()).filter(item => item.orderId === order.id);
+        const itemsWithProduct = items.map(item => {
+           const product = this.products.get(item.productId);
+            return {
+                ...item,
+                productName: product?.name || "Unknown",
+                productId: item.productId 
+            }
+        });
+        results.push({ ...order, items: itemsWithProduct });
     }
-
-    const orderList = await query;
-    
-    // Fetch items for each order (could be optimized with join)
-    const ordersWithItems = await Promise.all(orderList.map(async (order) => {
-      const items = await db
-        .select({
-          id: orderItems.id,
-          quantity: orderItems.quantity,
-          price: orderItems.price,
-          productName: products.name,
-          productId: products.id
-        })
-        .from(orderItems)
-        .innerJoin(products, eq(orderItems.productId, products.id))
-        .where(eq(orderItems.orderId, order.id));
-      
-      return { ...order, items };
-    }));
-
-    return ordersWithItems;
+    return results;
   }
 
   async createOrder(userId: string, orderReq: CreateOrderRequest): Promise<Order> {
-    // Calculate total
+    const id = String(this.currentOrderId++);
+    const order: Order = {
+        id,
+        userId,
+        status: "pending",
+        totalAmount: 0,
+        createdAt: new Date()
+    };
+
     let totalAmount = 0;
-    
-    // Create order
-    const [order] = await db.insert(orders).values({
-      userId,
-      status: "pending",
-      totalAmount: 0 // placeholder, will update
-    }).returning();
-
-    // Create items and sum total
+    // Process items
     for (const item of orderReq.items) {
-      const product = await this.getProduct(item.productId);
-      if (product) {
-        const price = product.price;
-        totalAmount += price * item.quantity;
-        
-        await db.insert(orderItems).values({
-          orderId: order.id,
-          productId: item.productId,
-          quantity: item.quantity,
-          price: price
-        });
-      }
+        const product = await this.getProduct(item.productId);
+        if (product) {
+            const price = product.price;
+            totalAmount += price * item.quantity;
+            
+            const itemId = String(this.currentOrderItemId++);
+            this.orderItems.set(itemId, {
+                id: itemId,
+                orderId: id,
+                productId: item.productId,
+                quantity: item.quantity,
+                price: price
+            });
+        }
     }
-
-    // Update total
-    const [updatedOrder] = await db.update(orders)
-      .set({ totalAmount })
-      .where(eq(orders.id, order.id))
-      .returning();
-      
-    return updatedOrder;
+    
+    order.totalAmount = totalAmount;
+    this.orders.set(id, order);
+    return order;
   }
 
-  async updateOrderStatus(id: number, status: string): Promise<Order | undefined> {
-    const [order] = await db.update(orders)
-      .set({ status })
-      .where(eq(orders.id, id))
-      .returning();
+  async updateOrderStatus(id: string, status: string): Promise<Order | undefined> {
+    const order = this.orders.get(id);
+    if (!order) return undefined;
+    order.status = status;
+    this.orders.set(id, order);
     return order;
   }
 
   // Roles
   async getUserRole(userId: string): Promise<string> {
-    const [roleRecord] = await db.select().from(userRoles).where(eq(userRoles.userId, userId));
-    if (roleRecord) return roleRecord.role;
-    
-    // If no role record, check if it's the first user ever, make them admin
-    /*
-    const allUsers = await db.select().from(users);
-    if (allUsers.length === 1 && allUsers[0].id === userId) {
-      await this.setUserRole(userId, 'admin');
-      return 'admin';
-    }
-    */
-    return 'user';
+    return this.userRoles.get(userId) || 'user';
   }
 
   async setUserRole(userId: string, role: string): Promise<UserRole> {
-    const [newRole] = await db.insert(userRoles)
-      .values({ userId, role })
-      .onConflictDoUpdate({
-        target: userRoles.userId,
-        set: { role }
-      })
-      .returning();
-    return newRole;
+    this.userRoles.set(userId, role);
+    return { userId, role };
   }
 
   async seedData() {
-    // Seed some products if none exist
-    const existing = await this.getProducts();
-    if (existing.length === 0) {
-      await this.createProduct({
+    if (this.products.size > 0) return;
+
+    await this.createProduct({
         name: "Vegetable Biryani",
         description: "Aromatic basmati rice cooked with fresh vegetables and exotic spices. Served with raita.",
         price: 1200, // $12.00
@@ -203,8 +205,7 @@ export class DatabaseStorage implements IStorage {
         category: "Desserts",
         available: true
       });
-    }
   }
 }
 
-export const storage = new DatabaseStorage();
+export const storage = new MemStorage();

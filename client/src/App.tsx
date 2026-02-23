@@ -13,6 +13,9 @@ import Orders from "@/pages/Orders";
 import Profile from "@/pages/Profile";
 import AdminProducts from "@/pages/admin/AdminProducts";
 import AdminOrders from "@/pages/admin/AdminOrders";
+import Login from "@/pages/Login";
+import { AuthProvider } from "@/lib/auth-context";
+import AdminAuth from "@/pages/admin/AdminAuth";
 
 function Router() {
   const { user, isLoading } = useAuth();
@@ -25,6 +28,7 @@ function Router() {
   return (
     <Switch>
       <Route path="/" component={Home} />
+      <Route path="/login" component={Login} />
       
       {/* Customer Dashboard Routes */}
       <Route path="/menu" component={Menu} />
@@ -35,6 +39,8 @@ function Router() {
       <Route path="/profile">
         {!user ? <Redirect to="/" /> : <Profile />}
       </Route>
+      
+      <Route path="/admin/login" component={AdminAuth} />
       
       {/* Admin Dashboard Routes */}
       <Route path="/admin/products">
@@ -50,13 +56,17 @@ function Router() {
   );
 }
 
+
+
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <TooltipProvider>
-        <Toaster />
-        <Router />
-      </TooltipProvider>
+      <AuthProvider>
+        <TooltipProvider>
+          <Toaster />
+          <Router />
+        </TooltipProvider>
+      </AuthProvider>
     </QueryClientProvider>
   );
 }

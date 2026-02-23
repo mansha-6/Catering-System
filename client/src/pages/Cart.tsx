@@ -27,7 +27,7 @@ export default function Cart() {
 
     createOrder({
       items: items.map(item => ({
-        productId: item.id,
+        productId: String(item.id),
         quantity: item.quantity
       }))
     });

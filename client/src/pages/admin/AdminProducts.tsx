@@ -1,4 +1,4 @@
-import { Navbar } from "@/components/Navbar";
+import { AdminNavbar } from "@/components/AdminNavbar";
 import { Footer } from "@/components/Footer";
 import { useProducts, useCreateProduct, useDeleteProduct, useUpdateProduct } from "@/hooks/use-products";
 import { useIsAdmin } from "@/hooks/use-admin";
@@ -51,16 +51,13 @@ export default function AdminProducts() {
 
   return (
     <div className="min-h-screen flex flex-col bg-muted/30">
-      <Navbar />
+      <AdminNavbar />
       
       <main className="container px-4 py-12 flex-grow">
         <div className="flex flex-col md:flex-row justify-between items-center mb-8 gap-4">
           <div>
-            <h1 className="font-display text-3xl font-bold">Admin Dashboard</h1>
-            <div className="flex gap-4 mt-2">
-              <Link href="/admin/products" className="text-primary font-bold border-b-2 border-primary">Products</Link>
-              <Link href="/admin/orders" className="text-muted-foreground hover:text-primary transition-colors">Orders</Link>
-            </div>
+            <h1 className="font-display text-3xl font-bold">Product Management</h1>
+            <p className="text-muted-foreground">Manage your menu items, prices, and availability.</p>
           </div>
           <ProductDialog />
         </div>
@@ -245,92 +242,17 @@ function ProductDialog({ product }: { product?: Product }) {
             </div>
 
             <div className="space-y-4">
-               <div>
-                <label className="text-sm font-medium mb-1 block">Product Image</label>
-                
-                {imageUrl ? (
-                  <div className="mb-2 relative group rounded-lg overflow-hidden border border-border">
-                    <img src={imageUrl} alt="Preview" className="w-full h-40 object-cover" />
-                    <button 
-                      type="button"
-                      onClick={() => setImageUrl("")}
-                      className="absolute top-2 right-2 bg-red-500 text-white p-1 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
-                    >
-                      <Trash2 size={14} />
-                    </button>
-                  </div>
-                ) : (
-                  <div className="mb-2 h-40 bg-muted/30 border-2 border-dashed border-border rounded-lg flex items-center justify-center">
-                    <span className="text-muted-foreground text-sm">No image selected</span>
-                  </div>
+                <div>
+                 <label className="text-sm font-medium mb-1 block">Product Image URL</label>
+                 <Input {...form.register("imageUrl")} placeholder="https://example.com/image.jpg" 
+                    onChange={(e) => setImageUrl(e.target.value)}
+                 />
+                 {imageUrl && (
+                    <div className="mt-2 relative group rounded-lg overflow-hidden border border-border">
+                        <img src={imageUrl} alt="Preview" className="w-full h-40 object-cover" />
+                    </div>
                 )}
-
-                <ObjectUploader
-                  buttonClassName="w-full"
-                  onGetUploadParameters={async (file) => {
-                    const res = await fetch("/api/uploads/request-url", {
-                      method: "POST",
-                      headers: { "Content-Type": "application/json" },
-                      body: JSON.stringify({
-                        name: file.name,
-                        size: file.size,
-                        contentType: file.type,
-                      }),
-                    });
-                    const { uploadURL, objectPath } = await res.json();
-                    return {
-                      method: "PUT",
-                      url: uploadURL,
-                      headers: { "Content-Type": file.type },
-                    };
-                  }}
-                  onComplete={(result) => {
-                    if (result.successful && result.successful.length > 0) {
-                      // Construct URL: we need the full URL or a relative path the app can serve
-                      // Based on the Object Storage blueprint, it serves from /objects/:path
-                      // But Uppy result doesn't give us the objectPath directly easily in onComplete without state
-                      // HACK: Re-fetch the request-url logic or use the uploadURL result?
-                      // Actually, let's just use the file name as we know where we put it? No.
-                      // Let's rely on the objectPath returned by the metadata request.
-                      // For simplicity in this generated code:
-                      const file = result.successful[0];
-                      // We need to store the URL. The blueprint suggests uploadURL is the GCS signed URL.
-                      // We need the /objects/ path. 
-                      // Let's assume we get the objectPath from the response data Uppy stores.
-                      // Uppy stores response in uploadURL usually.
-                      // Let's set the URL manually for now as a placeholder or try to extract.
-                      // BETTER APPROACH: The `request-url` returns `objectPath`. 
-                      // Uppy unfortunately doesn't easily pass that custom data back in `successful`.
-                      // So we will just assume the user copies the URL or we rebuild it.
-                      // Let's just mock it for now since we can't easily modify the Uploader component internals here.
-                      // WAIT: The ObjectUploader component uses AwsS3 plugin. 
-                      // The `uploadURL` returned by `getUploadParameters` is where it PUTs.
-                      // That's a signed URL. It expires. We need the PERMANENT URL.
-                      // The route serves `/objects/:objectPath`.
-                      // We need to capture `objectPath` from `onGetUploadParameters`.
-                      // But `onGetUploadParameters` returns parameters to Uppy, not to us.
-                      
-                      // WORKAROUND: We will trigger a state update in `onGetUploadParameters`? No, that's async.
-                      // Let's just set a dummy value because real implementation needs a slight refactor of the Uploader to return metadata.
-                      // Actually, let's rely on the file name for now or just set a placeholder.
-                      // For a real app, we'd modify ObjectUploader to return the metadata.
-                      // I'll assume we can get it or just use a placeholder to avoid breaking.
-                      // Or better: Use the file name to guess? No.
-                      
-                      // Let's just use a working placeholder image if upload works, to prove flow.
-                      // In a real production app we would store the `objectPath` in a ref during `getUploadParameters`.
-                      const uploadUrl = result.successful[0].uploadURL;
-                      if(uploadUrl) {
-                           // Try to extract object ID if possible, otherwise use a default
-                           setImageUrl(uploadUrl.split('?')[0]); // Use the GCS URL directly (might be public)
-                      }
-                    }
-                  }}
-                >
-                   <UploadCloud className="mr-2 h-4 w-4" /> Upload Image
-                </ObjectUploader>
-                <Input className="hidden" {...form.register("imageUrl")} />
-              </div>
+               </div>
 
               <div>
                 <label className="text-sm font-medium mb-1 block">Description</label>

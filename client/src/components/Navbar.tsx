@@ -3,7 +3,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useCart } from "@/hooks/use-cart";
 import { useIsAdmin } from "@/hooks/use-admin";
 import { Button } from "@/components/ui/button";
-import { ShoppingCart, Menu, User, LogOut, UtensilsCrossed } from "lucide-react";
+import { ShoppingCart, Menu, User, LogOut, UtensilsCrossed, ChefHat } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -123,10 +123,10 @@ export function Navbar() {
           ) : (
             <div className="flex items-center gap-2">
               <Button asChild size="sm" variant="ghost" className="hidden md:inline-flex">
-                <a href="/api/login">Log In</a>
+                <Link href="/login">Log In</Link>
               </Button>
               <Button asChild size="sm" className="hidden md:inline-flex">
-                <a href="/api/login">Register</a>
+                <Link href="/login">Register</Link>
               </Button>
             </div>
           )}
@@ -150,7 +150,7 @@ export function Navbar() {
                 )}
                 {!user ? (
                   <Button asChild className="w-full mt-4">
-                    <a href="/api/login">Log In</a>
+                    <Link href="/login">Log In</Link>
                   </Button>
                 ) : (
                   <Button variant="destructive" onClick={() => logout()} className="w-full mt-4">

@@ -27,6 +27,7 @@ export function Footer() {
               <li><Link href="/" className="text-muted-foreground/80 hover:text-primary transition-colors">Home</Link></li>
               <li><Link href="/menu" className="text-muted-foreground/80 hover:text-primary transition-colors">Menu</Link></li>
               <li><Link href="/cart" className="text-muted-foreground/80 hover:text-primary transition-colors">Cart</Link></li>
+              <li><Link href="/admin/login" className="text-muted-foreground/80 hover:text-primary transition-colors">Admin Access</Link></li>
             </ul>
           </div>
           
