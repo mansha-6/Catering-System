@@ -8,6 +8,10 @@ vite.config.ts.*
 # Ignore environment variable files
 .env
 .env.*
+
+# Ignore environment variable files
+.env
+.env.*
 # Ignore local development settings
 *.local
 # Ignore sensitive files
